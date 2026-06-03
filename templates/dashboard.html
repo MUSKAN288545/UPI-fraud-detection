@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Dashboard — UPI Guard</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/static/style.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="scanline"></div>
+
+<div class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">⬡</div>
+    <div>
+      <div class="brand-name">UPI<span>GUARD</span></div>
+      <div class="brand-sub">FRAUD DETECTION SYSTEM</div>
+    </div>
+  </div>
+  <div class="sidebar-status"><div class="status-dot"></div><span>SYSTEM ONLINE</span></div>
+  <nav class="sidebar-nav">
+    <a href="/" class="nav-item"><span>⬡</span> UPI CHECKER</a>
+    <a href="/dashboard" class="nav-item active"><span>◈</span> DASHBOARD</a>
+    <a href="/export" class="nav-item"><span>⬢</span> EXPORT / MANAGE</a>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="footer-line">SECURE CHANNEL</div>
+    <div class="footer-line">AES-256 ENCRYPTED</div>
+  </div>
+</div>
+
+<div class="main">
+  <div class="top-bar">
+    <div class="top-bar-left">
+      <span class="top-tag">[ DASHBOARD ]</span>
+      <span class="top-title">FRAUD INTELLIGENCE OVERVIEW</span>
+    </div>
+    <div class="top-bar-right">
+      <a href="/export" class="export-btn">⬢ EXPORT / MANAGE</a>
+    </div>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat-card">
+      <div class="stat-label">TOTAL SCANNED</div>
+      <div class="stat-value">{{ history|length }}</div>
+    </div>
+    <div class="stat-card safe-card">
+      <div class="stat-label">SAFE</div>
+      <div class="stat-value safe-val">{{ safe }}</div>
+    </div>
+    <div class="stat-card warn-card">
+      <div class="stat-label">SUSPICIOUS</div>
+      <div class="stat-value warn-val">{{ susp }}</div>
+    </div>
+    <div class="stat-card danger-card">
+      <div class="stat-label">FRAUD</div>
+      <div class="stat-value danger-val">{{ fraud }}</div>
+    </div>
+  </div>
+
+  <div class="content-grid">
+    <div class="panel">
+      <div class="panel-header"><span class="panel-icon">◈</span><span>VERDICT DISTRIBUTION</span></div>
+      <div class="panel-body" style="display:flex;align-items:center;justify-content:center;min-height:260px">
+        {% if history %}
+        <canvas id="verdictChart" width="300" height="300"></canvas>
+        {% else %}
+        <div class="no-data">No data — run some UPI checks first</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header"><span class="panel-icon">⬡</span><span>SCORE HISTORY</span></div>
+      <div class="panel-body" style="min-height:260px">
+        {% if history %}
+        <canvas id="scoreChart"></canvas>
+        {% else %}
+        <div class="no-data">No data yet</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin:0 2rem 1.5rem">
+    <div class="panel-header"><span class="panel-icon">🔗</span><span>SUSPICIOUS LINK SCANNER</span><span class="panel-tag">VIRUSTOTAL POWERED</span></div>
+    <div class="panel-body">
+      <div class="info-box">
+        <span class="info-icon">ℹ</span>
+        Paste any suspicious URL — we run it through VirusTotal (70+ antivirus engines) plus our own signal checks for phishing, IP-based links, missing HTTPS, and fraud keywords.
+      </div>
+      <div class="field-label">ENTER URL TO SCAN</div>
+      <div class="input-row">
+        <input id="urlInput" class="hacker-input" type="text" placeholder="https://suspicious-link.com/verify-kyc" autocomplete="off"/>
+        <button class="scan-btn" onclick="scanUrl()">⬡ SCAN URL</button>
+      </div>
+      <div class="quick-label">QUICK TEST SAMPLES</div>
+      <div class="chips">
+        <span class="chip" onclick="setUrl('https://google.com')">google.com</span>
+        <span class="chip warn" onclick="setUrl('http://upi-verify-kyc.xyz/login')">upi-verify-kyc.xyz</span>
+        <span class="chip danger" onclick="setUrl('http://192.168.1.1/bank-login')">IP-based link</span>
+        <span class="chip danger" onclick="setUrl('http://free-prize-claim-now.win/upi')">prize-claim.win</span>
+      </div>
+      <div id="urlScanning" class="url-scanning">⬡ SCANNING URL — QUERYING VIRUSTOTAL...</div>
+      <div id="urlResult" class="url-result-box"></div>
+    </div>
+  </div>
+
+  <div class="export-options-panel">
+    <div class="panel">
+      <div class="panel-header"><span class="panel-icon">⬢</span><span>EXPORT REPORTS</span><span class="panel-tag">PDF</span></div>
+      <div class="panel-body">
+        <div class="field-label" style="margin-bottom:0.75rem">CHOOSE WHAT TO INCLUDE IN YOUR PDF EXPORT</div>
+        <div class="export-grid">
+          <a href="/export" class="export-card">
+            <div class="export-card-icon">💳</div>
+            <div class="export-card-title">UPI FRAUD ONLY</div>
+            <div class="export-card-desc">Export all UPI ID scan results with scores, verdicts and risk analysis</div>
+          </a>
+          <a href="/export" class="export-card">
+            <div class="export-card-icon">📧</div>
+            <div class="export-card-title">SUSPICIOUS EMAIL ONLY</div>
+            <div class="export-card-desc">Export email breach check results and compromised account records</div>
+          </a>
+          <a href="/export" class="export-card">
+            <div class="export-card-icon">📋</div>
+            <div class="export-card-title">FULL REPORT (BOTH)</div>
+            <div class="export-card-desc">Complete report — UPI fraud data + suspicious email breach analysis</div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" style="margin:0 2rem 1rem">
+    <div class="panel-header"><span class="panel-icon">⬢</span><span>UPI SCAN HISTORY</span><span class="panel-tag">{{ history|length }} RECORDS</span></div>
+    <div class="panel-body" style="padding:0">
+      {% if history %}
+      <table class="hack-table">
+        <thead><tr>
+          <th>#</th><th>UPI ID</th><th>SCORE</th><th>VERDICT</th><th>REASON</th><th>TIME</th>
+        </tr></thead>
+        <tbody>
+        {% for r in history %}
+        <tr>
+          <td>{{ r[0] }}</td>
+          <td class="mono">{{ r[1] }}</td>
+          <td><span class="score-pill">{{ r[2] }}</span></td>
+          <td><span class="verdict-pill {{ r[3]|lower }}">{{ r[3] }}</span></td>
+          <td class="reason-cell">{{ r[4] }}</td>
+          <td class="mono time-cell">{{ r[5] or '—' }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="no-data" style="padding:2rem">No UPI records yet</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="panel" style="margin:0 2rem 1.5rem">
+    <div class="panel-header"><span class="panel-icon">🔗</span><span>LINK SCAN HISTORY</span><span class="panel-tag">{{ url_history|length }} RECORDS</span></div>
+    <div class="panel-body" style="padding:0">
+      {% if url_history %}
+      <table class="hack-table">
+        <thead><tr>
+          <th>#</th><th>URL</th><th>VERDICT</th><th>MALICIOUS</th><th>SUSPICIOUS</th><th>TOTAL ENGINES</th><th>TIME</th>
+        </tr></thead>
+        <tbody>
+        {% for r in url_history %}
+        <tr>
+          <td>{{ r[0] }}</td>
+          <td class="mono" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r[1] }}</td>
+          <td class="reason-cell">{{ r[2] }}</td>
+          <td><span class="score-pill" style="{% if r[3] and r[3]|int > 0 %}color:var(--red){% endif %}">{{ r[3] }}</span></td>
+          <td><span class="score-pill" style="{% if r[4] and r[4]|int > 0 %}color:var(--amber){% endif %}">{{ r[4] }}</span></td>
+          <td class="mono">{{ r[5] }}</td>
+          <td class="mono time-cell">{{ r[7] or '—' }}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="no-data" style="padding:2rem">No link scans yet — use the URL scanner above</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if history %}
+<script>
+const history = {{ history | tojson | safe }};
+const safe    = {{ safe }};
+const susp    = {{ susp }};
+const fraud   = {{ fraud }};
+
+new Chart(document.getElementById('verdictChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['SAFE','SUSPICIOUS','FRAUD'],
+    datasets: [{ data: [safe, susp, fraud],
+      backgroundColor: ['#00f5ff','#f5a623','#ff003c'],
+      borderColor: '#0a0a0f', borderWidth: 3 }]
+  },
+  options: {
+    plugins: { legend: { labels: { color:'#00f5ff', font:{ family:'Share Tech Mono', size:13 } } } },
+    cutout: '65%'
+  }
+});
+
+const recent = history.slice(0, 15).reverse();
+new Chart(document.getElementById('scoreChart'), {
+  type: 'bar',
+  data: {
+    labels: recent.map(r => r[1].length > 16 ? r[1].slice(0,16)+'…' : r[1]),
+    datasets: [{ label: 'Score', data: recent.map(r => r[2]),
+      backgroundColor: recent.map(r =>
+        r[3]==='SAFE' ? '#00f5ff' : r[3]==='FRAUD' ? '#ff003c' : '#f5a623'),
+      borderRadius: 3 }]
+  },
+  options: {
+    plugins: { legend: { display:false } },
+    scales: {
+      x: { ticks:{ color:'#4a7fa8', font:{family:'Share Tech Mono',size:11} }, grid:{color:'#0d1f2d'} },
+      y: { ticks:{ color:'#4a7fa8', font:{family:'Share Tech Mono',size:11} }, grid:{color:'#0d1f2d'}, max:100, min:0 }
+    }
+  }
+});
+</script>
+{% endif %}
+
+<script>
+function setUrl(u) {
+  document.getElementById('urlInput').value = u;
+}
+
+async function scanUrl() {
+  const url = document.getElementById('urlInput').value.trim();
+  if (!url) return;
+
+  const scanning = document.getElementById('urlScanning');
+  const resultBox = document.getElementById('urlResult');
+  scanning.style.display = 'block';
+  resultBox.style.display = 'none';
+  resultBox.innerHTML = '';
+
+  try {
+    const res = await fetch('/scan-url', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({url})
+    });
+    const d = await res.json();
+    scanning.style.display = 'none';
+
+    let cls = 'caution';
+    if (d.safe === true) cls = 'clean';
+    else if (d.safe === false) cls = 'danger';
+
+    let flagsHtml = '';
+    if (d.pre_flags && d.pre_flags.length) {
+      flagsHtml = '<div class="url-flags">' +
+        d.pre_flags.map(f => `<div class="url-flag-item">${f}</div>`).join('') +
+        '</div>';
+    }
+
+    resultBox.innerHTML = `
+      <div class="url-verdict ${cls}">${d.message || 'Scan complete'}</div>
+      <div class="url-stat-row">
+        <div class="url-stat">🚨 MALICIOUS <span>${d.malicious ?? 0}</span></div>
+        <div class="url-stat">⚠️ SUSPICIOUS <span>${d.suspicious ?? 0}</span></div>
+        <div class="url-stat">✅ CLEAN <span>${d.harmless ?? 0}</span></div>
+        <div class="url-stat">🔍 TOTAL ENGINES <span>${d.total ?? 0}</span></div>
+      </div>
+      ${flagsHtml}
+      ${d.tip ? `<div class="url-tip">💡 ${d.tip}</div>` : ''}
+    `;
+    resultBox.style.display = 'block';
+  } catch(e) {
+    scanning.style.display = 'none';
+    resultBox.innerHTML = `<div class="url-verdict danger">Error: ${e.message}</div>`;
+    resultBox.style.display = 'block';
+  }
+}
+
+document.getElementById('urlInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') scanUrl();
+});
+</script>
+</body>
+</html>
